@@ -30,9 +30,7 @@ jobs:
           python3 - <<'PY'
           import pathlib
           p=pathlib.Path('android/app/build.gradle');s=p.read_text()
-          s=s.replace('buildTypes {',"""signingConfigs { debug { storeFile file('../../azkar-debug.p12'); storePassword 'azkar123'; keyAlias 'azkar'; keyPassword 'azkar123'; storeType 'PKCS12' } }
-              buildTypes {""",1)
-          s=s.replace('release {','debug { signingConfig signingConfigs.debug } release {',1)
+          s+="\nandroid { signingConfigs { debug { storeFile file('../../azkar-debug.p12'); storePassword 'azkar123'; keyAlias 'azkar'; keyPassword 'azkar123'; storeType 'PKCS12' } } buildTypes { debug { signingConfig signingConfigs.debug } } }\n"
           p.write_text(s)
           PY
           sed -i 's/<application/<application android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
