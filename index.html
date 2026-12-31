@@ -1961,71 +1961,115 @@ render();
 </script>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script>
 
-<style>
-.fab-col{position:fixed;left:14px;bottom:96px;z-index:60;display:flex;flex-direction:column;gap:10px}
-.fab{width:46px;height:46px;border:none;border-radius:50%;background:#0f5c4d;color:#fff;font-size:19px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;opacity:.92}
-.fab:active{transform:scale(.94)}
-.fab-back{background:#b88a2d;display:none}
-</style>
-<div class="fab-col">
-  <button class="fab" id="fabUp" title="اطلع فوق" aria-label="اطلع فوق">▲</button>
-  <button class="fab" id="fabDown" title="انزل تحت" aria-label="انزل تحت">▼</button>
-  <button class="fab fab-back" id="fabBack" title="عودة" aria-label="عودة">↩</button>
-</div>
-<script>
-(function(){
-  var up=document.getElementById('fabUp'),down=document.getElementById('fabDown'),back=document.getElementById('fabBack'),topBack=document.getElementById('btnBack');
-  up.onclick=function(){window.scrollBy({top:-window.innerHeight*0.85,behavior:'smooth'});};
-  down.onclick=function(){window.scrollBy({top:window.innerHeight*0.85,behavior:'smooth'});};
-  back.onclick=function(){if(topBack)topBack.click();};
-  setInterval(function(){back.style.display=(topBack&&topBack.style.display!=='none')?'flex':'none';},400);
-  history.pushState({azkar:1},'');
-  window.addEventListener('popstate',function(){
-    if(topBack&&topBack.style.display!=='none'){topBack.click();history.pushState({azkar:1},'');}
-  });
-})();
-</script>
 
 <style>
-.clock-pill{position:fixed;left:12px;top:74px;z-index:61;background:#0f5c4d;color:#fff;border:none;border-radius:999px;padding:6px 12px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.22);direction:ltr}
-.clock-panel{position:fixed;left:12px;top:116px;z-index:61;width:210px;background:var(--surface,#fff);color:var(--text,#1c2421);border:1px solid var(--border,#e3dcd0);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:12px;display:none}
+.fab-col{position:fixed;left:12px;bottom:96px;z-index:60;display:flex;flex-direction:column;gap:8px;touch-action:none}
+.fab{width:36px;height:36px;border:none;border-radius:50%;background:#0f5c4d;color:#fff;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.fab.show{opacity:.92;pointer-events:auto}
+.clock-pill{position:fixed;left:12px;top:74px;z-index:61;width:40px;height:40px;background:#0f5c4d;color:#fff;border:none;border-radius:50%;font-size:19px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.22);touch-action:none}
+.clock-panel{position:fixed;left:12px;top:122px;z-index:61;width:230px;background:var(--surface,#fff);color:var(--text,#1c2421);border:1px solid var(--border,#e3dcd0);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:12px;display:none}
 .clock-panel.open{display:block}
-.clock-panel h4{margin:4px 0 8px;font-size:14px;color:#0f5c4d}
+.clock-panel h4{margin:8px 0 6px;font-size:14px;color:#0f5c4d}
+.cp-time{font-size:28px;font-weight:800;text-align:center;direction:ltr}
+.cp-date{text-align:center;font-size:13px;color:var(--text-muted,#5a6661);line-height:1.7}
 .cp-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
 .cp-btn{border:none;border-radius:10px;background:#0f5c4d;color:#fff;padding:7px 12px;font-weight:700;cursor:pointer}
 .cp-btn.gold{background:#b88a2d}.cp-btn.ghost{background:var(--surface-soft,#efeae0);color:var(--text,#1c2421)}
-.cp-num{font-size:26px;font-weight:800;direction:ltr}
+.cp-num{font-size:24px;font-weight:800;direction:ltr}
 .cp-in{width:64px;padding:6px;border:1px solid var(--border,#e3dcd0);border-radius:8px;text-align:center}
+.bnav-btn.dragging{opacity:.5;outline:2px dashed #b88a2d;border-radius:12px}
 </style>
-<button class="clock-pill" id="clockPill" title="الساعة والعداد والمؤقت">🕐 <span id="clockNow">--:--:--</span></button>
+<div class="fab-col" id="fabCol">
+  <button class="fab" id="fabUp" title="اطلع فوق">▲</button>
+  <button class="fab" id="fabDown" title="انزل تحت">▼</button>
+</div>
+<button class="clock-pill" id="clockPill" title="الساعة">🕐</button>
 <div class="clock-panel" id="clockPanel">
-  <h4>📿 العداد</h4>
-  <div class="cp-row"><span class="cp-num" id="cpCount">0</span><span><button class="cp-btn" id="cpPlus">+1</button> <button class="cp-btn ghost" id="cpReset">تصفير</button></span></div>
-  <h4>⏱️ المؤقت</h4>
-  <div class="cp-row"><span class="cp-num" id="cpTimer">00:00</span></div>
-  <div class="cp-row"><label>دقايق <input class="cp-in" id="cpMins" type="number" min="1" value="5"></label></div>
+  <div class="cp-time" id="clockNow">--:--:--</div>
+  <div class="cp-date" id="cpGreg"></div>
+  <div class="cp-date" id="cpHijri"></div>
+  <h4>⏱️ عدّاد الوقت</h4>
+  <div class="cp-row"><span class="cp-num" id="swTime">00:00.0</span></div>
+  <div class="cp-row"><button class="cp-btn" id="swStart">ابدأ</button><button class="cp-btn ghost" id="swPause">إيقاف</button><button class="cp-btn ghost" id="swReset">تصفير</button></div>
+  <h4>⏰ المؤقت</h4>
+  <div class="cp-row"><span class="cp-num" id="cpTimer">00:00</span><label>دقايق <input class="cp-in" id="cpMins" type="number" min="1" value="5"></label></div>
   <div class="cp-row"><button class="cp-btn gold" id="cpStart">ابدأ</button><button class="cp-btn ghost" id="cpPause">إيقاف</button><button class="cp-btn ghost" id="cpTReset">تصفير</button></div>
 </div>
 <script>
 (function(){
-  var now=document.getElementById('clockNow');
-  function tick(){var d=new Date();now.textContent=d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+  var topBack=document.getElementById('btnBack');
+  // --- draggable helper (drag vs click) ---
+  function makeDraggable(el,key,onClick){
+    var sx,sy,ox,oy,moved=false;
+    try{var p=JSON.parse(localStorage.getItem(key)||'null');if(p){el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.bottom='auto';}}catch(e){}
+    el.addEventListener('pointerdown',function(e){sx=e.clientX;sy=e.clientY;var r=el.getBoundingClientRect();ox=r.left;oy=r.top;moved=false;el.setPointerCapture(e.pointerId);});
+    el.addEventListener('pointermove',function(e){if(sx===undefined)return;var dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>7)moved=true;if(moved){el.style.left=Math.max(0,Math.min(innerWidth-el.offsetWidth,ox+dx))+'px';el.style.top=Math.max(0,Math.min(innerHeight-el.offsetHeight,oy+dy))+'px';el.style.bottom='auto';}});
+    el.addEventListener('pointerup',function(e){if(moved){var r=el.getBoundingClientRect();localStorage.setItem(key,JSON.stringify({x:r.left,y:r.top}));}else if(onClick)onClick();sx=undefined;});
+  }
+  // --- scroll arrows: show by direction, hide when still ---
+  var up=document.getElementById('fabUp'),down=document.getElementById('fabDown'),lastY=scrollY,hideT=null;
+  addEventListener('scroll',function(){
+    var y=scrollY,d=y-lastY;lastY=y;
+    if(d<-2){up.classList.add('show');down.classList.remove('show');}
+    else if(d>2){down.classList.add('show');up.classList.remove('show');}
+    clearTimeout(hideT);hideT=setTimeout(function(){up.classList.remove('show');down.classList.remove('show');},1200);
+  },{passive:true});
+  makeDraggable(document.getElementById('fabCol'),'azkar_fab_pos',null);
+  up.onclick=function(){scrollBy({top:-innerHeight*0.85,behavior:'smooth'});};
+  down.onclick=function(){scrollBy({top:innerHeight*0.85,behavior:'smooth'});};
+  // --- phone back button returns to list ---
+  history.pushState({azkar:1},'');
+  addEventListener('popstate',function(){if(topBack&&topBack.style.display!=='none'){topBack.click();history.pushState({azkar:1},'');}});
+  // --- back button inside bottom nav, reorderable ---
+  var nav=document.querySelector('.bnav-btn')&&document.querySelector('.bnav-btn').parentElement;
+  if(nav){
+    var bb=document.createElement('button');bb.className='bnav-btn';bb.dataset.tab='__back';bb.innerHTML='<span class="ico">↩️</span><span>عودة</span>';
+    bb.onclick=function(){if(topBack&&topBack.style.display!=='none')topBack.click();else scrollTo({top:0,behavior:'smooth'});};
+    nav.appendChild(bb);
+    // restore saved order
+    try{var ord=JSON.parse(localStorage.getItem('azkar_bnav_order')||'null');if(ord){ord.forEach(function(t){var b=nav.querySelector('[data-tab="'+t+'"]');if(b)nav.appendChild(b);});}}catch(e){}
+    // long-press drag to reorder
+    nav.querySelectorAll('.bnav-btn').forEach(function(btn){
+      var pressT=null,dragging=false;
+      btn.addEventListener('pointerdown',function(e){
+        pressT=setTimeout(function(){dragging=true;btn.classList.add('dragging');if(navigator.vibrate)navigator.vibrate(30);},450);
+      });
+      btn.addEventListener('pointermove',function(e){
+        if(!dragging)return;
+        var els=[].slice.call(nav.querySelectorAll('.bnav-btn'));
+        for(var i=0;i<els.length;i++){var r=els[i].getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&els[i]!==btn){
+          if(e.clientX<r.left+r.width/2)nav.insertBefore(btn,els[i]);else nav.insertBefore(btn,els[i].nextSibling);break;}}
+      });
+      function end(){clearTimeout(pressT);if(dragging){dragging=false;btn.classList.remove('dragging');
+        var ord=[].slice.call(nav.querySelectorAll('.bnav-btn')).map(function(b){return b.dataset.tab;});
+        localStorage.setItem('azkar_bnav_order',JSON.stringify(ord));}}
+      btn.addEventListener('pointerup',end);btn.addEventListener('pointercancel',end);
+      btn.addEventListener('click',function(e){if(btn.dataset.justDragged){e.stopImmediatePropagation();e.preventDefault();delete btn.dataset.justDragged;}},true);
+    });
+  }
+  // --- clock icon + panel ---
+  var panel=document.getElementById('clockPanel'),now=document.getElementById('clockNow');
+  function tick(){var d=new Date();now.textContent=d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    document.getElementById('cpGreg').textContent=d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+    try{document.getElementById('cpHijri').textContent=new Intl.DateTimeFormat('ar-SA-u-ca-islamic',{day:'numeric',month:'long',year:'numeric'}).format(d);}catch(e){}}
   tick();setInterval(tick,1000);
-  var panel=document.getElementById('clockPanel');
-  document.getElementById('clockPill').onclick=function(){panel.classList.toggle('open');};
-  var c=parseInt(localStorage.getItem('azkar_counter')||'0',10),cel=document.getElementById('cpCount');
-  function showC(){cel.textContent=c;localStorage.setItem('azkar_counter',c);}
-  showC();
-  document.getElementById('cpPlus').onclick=function(){c++;showC();if(navigator.vibrate)navigator.vibrate(15);};
-  document.getElementById('cpReset').onclick=function(){c=0;showC();};
+  makeDraggable(document.getElementById('clockPill'),'azkar_clock_pos',function(){panel.classList.toggle('open');});
+  // stopwatch
+  var swStartAt=0,swAcc=0,swInt=null,swEl=document.getElementById('swTime');
+  function swShow(){var ms=swAcc+(swInt?Date.now()-swStartAt:0),t=Math.floor(ms/100),s=Math.floor(t/10)%60,m=Math.floor(t/600);
+    swEl.textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+(t%10);}
+  document.getElementById('swStart').onclick=function(){if(swInt)return;swStartAt=Date.now();swInt=setInterval(swShow,100);};
+  document.getElementById('swPause').onclick=function(){if(!swInt)return;swAcc+=Date.now()-swStartAt;clearInterval(swInt);swInt=null;swShow();};
+  document.getElementById('swReset').onclick=function(){clearInterval(swInt);swInt=null;swAcc=0;swShow();};
+  // timer
   var remain=0,intv=null,tel=document.getElementById('cpTimer');
-  function showT(){var m=Math.floor(remain/60),s=remain%60;tel.textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}
-  showT();
+  function showT(){tel.textContent=String(Math.floor(remain/60)).padStart(2,'0')+':'+String(remain%60).padStart(2,'0');}
   document.getElementById('cpStart').onclick=function(){
     if(!remain)remain=Math.max(1,parseInt(document.getElementById('cpMins').value||'5',10))*60;
     clearInterval(intv);showT();
-    intv=setInterval(function(){remain--;showT();if(remain<=0){clearInterval(intv);remain=0;showT();if(navigator.vibrate)navigator.vibrate([200,100,200,100,400]);try{var ac=new(window.AudioContext||window.webkitAudioContext)(),o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);o.frequency.value=880;g.gain.value=.15;o.start();o.stop(ac.currentTime+1.2);}catch(e){}alert('خلص المؤقت ⏰');}},1000);
-  };
+    intv=setInterval(function(){remain--;showT();if(remain<=0){clearInterval(intv);remain=0;showT();if(navigator.vibrate)navigator.vibrate([200,100,200,100,400]);
+      try{var ac=new(window.AudioContext||window.webkitAudioContext)(),o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);o.frequency.value=880;g.gain.value=.15;o.start();o.stop(ac.currentTime+1.2);}catch(e){}
+      alert('خلص المؤقت ⏰');}},1000);};
   document.getElementById('cpPause').onclick=function(){clearInterval(intv);};
   document.getElementById('cpTReset').onclick=function(){clearInterval(intv);remain=0;showT();};
 })();
