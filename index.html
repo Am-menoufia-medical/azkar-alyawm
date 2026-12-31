@@ -2144,5 +2144,94 @@ render();
   pill.addEventListener('pointerup',function(){if(moved){var r=pill.getBoundingClientRect();localStorage.setItem('azkar_radio_pos',JSON.stringify({x:r.left,y:r.top}));}else panel.classList.toggle('open');sx=undefined;});
 })();
 </script>
+
+<script>
+(function(){
+  // float any bottom-nav icon out like the clock; long-press floating to return
+  var KEY='azkar_floating';
+  function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){return[];}}
+  function save(a){localStorage.setItem(KEY,JSON.stringify(a));}
+  function floatBtn(tab){
+    if(document.querySelector('.float-icon[data-tab="'+tab+'"]'))return;
+    var orig=document.querySelector('.bnav-btn[data-tab="'+tab+'"]');if(!orig)return;
+    var label=orig.textContent.trim();
+    var el=document.createElement('button');el.className='float-icon';el.dataset.tab=tab;el.textContent=label;
+    el.style.cssText='position:fixed;left:12px;bottom:150px;z-index:62;border:none;border-radius:999px;background:#0f5c4d;color:#fff;padding:8px 14px;font-weight:800;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;touch-action:none';
+    document.body.appendChild(el);
+    var pos=null;try{pos=JSON.parse(localStorage.getItem(KEY+'_pos_'+tab)||'null');}catch(e){}
+    if(pos){el.style.left=pos.x+'px';el.style.top=pos.y+'px';el.style.bottom='auto';}
+    var sx,sy,ox,oy,moved=false,pressT=null,longed=false;
+    el.addEventListener('pointerdown',function(e){sx=e.clientX;sy=e.clientY;var r=el.getBoundingClientRect();ox=r.left;oy=r.top;moved=false;longed=false;el.setPointerCapture(e.pointerId);
+      pressT=setTimeout(function(){longed=true;el.remove();var a=load().filter(function(t){return t!==tab;});save(a);if(navigator.vibrate)navigator.vibrate(40);alert('رجعت للقائمة اللي تحت ↩️');},650);});
+    el.addEventListener('pointermove',function(e){if(sx===undefined)return;var dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>7){moved=true;clearTimeout(pressT);el.style.left=Math.max(0,Math.min(innerWidth-el.offsetWidth,ox+dx))+'px';el.style.top=Math.max(0,Math.min(innerHeight-el.offsetHeight,oy+dy))+'px';el.style.bottom='auto';}});
+    el.addEventListener('pointerup',function(){clearTimeout(pressT);if(longed)return;
+      if(moved){var r=el.getBoundingClientRect();localStorage.setItem(KEY+'_pos_'+tab,JSON.stringify({x:r.left,y:r.top}));}
+      else{var o=document.querySelector('.bnav-btn[data-tab="'+tab+'"]');if(o)o.click();}
+      sx=undefined;});
+  }
+  // long-press a bottom/sheet icon to float it out
+  document.addEventListener('pointerdown',function(e){
+    var b=e.target.closest&&e.target.closest('.bnav-btn');if(!b)return;
+    var tab=b.dataset.tab;if(tab==='__more')return;
+    b._pressT=setTimeout(function(){var a=load();if(a.indexOf(tab)<0){a.push(tab);save(a);}floatBtn(tab);if(navigator.vibrate)navigator.vibrate(40);},650);
+  });
+  ['pointerup','pointercancel','pointermove'].forEach(function(ev){document.addEventListener(ev,function(e){var b=e.target.closest&&e.target.closest('.bnav-btn');if(b&&b._pressT)clearTimeout(b._pressT);});});
+  load().forEach(floatBtn);
+})();
+</script>
+
+<script>
+(function(){
+  var panel=document.getElementById('clockPanel');if(!panel)return;
+  var div=document.createElement('div');
+  div.innerHTML='<h4>🔔 تذكير الأذكار</h4>'+
+    '<div class="cp-row"><label>🌅 الصباح <input class="cp-in" id="remMorning" type="time" value="06:00"></label></div>'+
+    '<div class="cp-row"><label>🌇 المساء <input class="cp-in" id="remEvening" type="time" value="17:00"></label></div>'+
+    '<div class="cp-row"><button class="cp-btn gold" id="remEnable">فعّل التذكير</button><button class="cp-btn ghost" id="remDisable">إيقاف</button></div>'+
+    '<div class="radio-note" id="remState"></div>';
+  panel.appendChild(div);
+  var m=document.getElementById('remMorning'),e=document.getElementById('remEvening'),st=document.getElementById('remState');
+  try{var cfg=JSON.parse(localStorage.getItem('azkar_reminder')||'null');if(cfg){m.value=cfg.morning;e.value=cfg.evening;st.textContent=cfg.on?'التذكير مفعّل ✅':'التذكير متوقف';}}catch(err){}
+  function notify(title,body){
+    if(window.Notification&&Notification.permission==='granted')new Notification(title,{body:body,icon:'icon-192.png'});
+    if(navigator.vibrate)navigator.vibrate([200,100,200]);
+  }
+  async function scheduleNative(cfg){
+    try{
+      var LN=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;
+      if(!LN)return false;
+      await LN.requestPermissions();
+      await LN.cancel({notifications:[{id:1},{id:2}]});
+      if(!cfg.on)return true;
+      var mp=cfg.morning.split(':'),ep=cfg.evening.split(':');
+      await LN.schedule({notifications:[
+        {id:1,title:'🌅 أذكار الصباح',body:'وقت أذكار الصباح، تقبل الله منك',schedule:{on:{hour:+mp[0],minute:+mp[1]},repeats:true}},
+        {id:2,title:'🌇 أذكار المساء',body:'وقت أذكار المساء، تقبل الله منك',schedule:{on:{hour:+ep[0],minute:+ep[1]},repeats:true}}
+      ]});
+      return true;
+    }catch(err){return false;}
+  }
+  document.getElementById('remEnable').onclick=async function(){
+    var cfg={morning:m.value||'06:00',evening:e.value||'17:00',on:true};
+    localStorage.setItem('azkar_reminder',JSON.stringify(cfg));
+    if(window.Notification&&Notification.permission==='default')await Notification.requestPermission();
+    var native=await scheduleNative(cfg);
+    st.textContent='التذكير مفعّل ✅ صباح '+cfg.morning+' ومساء '+cfg.evening+(native?' (هيوصلك حتى والتطبيق مقفول)':' (في الموقع لازم الصفحة تكون مفتوحة)');
+  };
+  document.getElementById('remDisable').onclick=async function(){
+    var cfg={morning:m.value,evening:e.value,on:false};
+    localStorage.setItem('azkar_reminder',JSON.stringify(cfg));await scheduleNative(cfg);st.textContent='التذكير متوقف';
+  };
+  var lastFired='';
+  setInterval(function(){
+    var cfg=null;try{cfg=JSON.parse(localStorage.getItem('azkar_reminder')||'null');}catch(err){}
+    if(!cfg||!cfg.on)return;
+    var d=new Date(),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+    if(hm===lastFired)return;
+    if(hm===cfg.morning){lastFired=hm;notify('🌅 أذكار الصباح','وقت أذكار الصباح، تقبل الله منك');}
+    if(hm===cfg.evening){lastFired=hm;notify('🌇 أذكار المساء','وقت أذكار المساء، تقبل الله منك');}
+  },20000);
+})();
+</script>
 </body>
 </html>
