@@ -2076,5 +2076,53 @@ render();
   document.getElementById('cpTReset').onclick=function(){clearInterval(intv);remain=0;showT();};
 })();
 </script>
+
+<style>
+.radio-pill{position:fixed;left:60px;top:74px;z-index:61;width:40px;height:40px;background:#b88a2d;color:#fff;border:none;border-radius:50%;font-size:19px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.22);touch-action:none}
+.radio-panel{position:fixed;left:12px;top:122px;z-index:62;width:260px;max-width:88vw;background:var(--surface,#fff);color:var(--text,#1c2421);border:1px solid var(--border,#e3dcd0);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:12px;display:none}
+.radio-panel.open{display:block}
+.radio-panel h4{margin:2px 0 8px;color:#0f5c4d}
+.station{display:flex;align-items:center;gap:10px;width:100%;text-align:right;border:1px solid var(--border,#e3dcd0);background:var(--surface-soft,#efeae0);color:var(--text,#1c2421);border-radius:12px;padding:10px;margin:6px 0;cursor:pointer;font-weight:700;font-size:14px}
+.station.playing{background:#0f5c4d;color:#fff}
+.station .st-ico{font-size:18px}
+.radio-note{font-size:12px;color:var(--text-muted,#5a6661)}
+</style>
+<button class="radio-pill" id="radioPill" title="الإذاعات الدينية">📻</button>
+<div class="radio-panel" id="radioPanel">
+  <h4>📻 إذاعات دينية بث مباشر</h4>
+  <div id="stationList"></div>
+  <div class="radio-note">البث محتاج إنترنت، وبيفضل شغال وانت بتتنقل في التطبيق.</div>
+</div>
+<audio id="radioAudio" preload="none"></audio>
+<script>
+(function(){
+  var stations=[
+    {name:'إذاعة القرآن الكريم من القاهرة',url:'https://stream.radiojar.com/8s5u5tpdtwzuv'},
+    {name:'محمد صديق المنشاوي',url:'https://qurango.net/radio/mohammed_siddiq_alminshawi'},
+    {name:'عبد الباسط عبد الصمد',url:'https://qurango.net/radio/abdulbasit_abdulsamad'},
+    {name:'محمود خليل الحصري',url:'https://qurango.net/radio/mahmoud_khalil_alhussary'},
+    {name:'ماهر المعيقلي',url:'https://qurango.net/radio/maher_almuaiqly'},
+    {name:'ياسر الدوسري',url:'https://qurango.net/radio/yasser_aldosari'}
+  ];
+  var audio=document.getElementById('radioAudio'),list=document.getElementById('stationList'),current=-1;
+  stations.forEach(function(st,i){
+    var b=document.createElement('button');b.className='station';
+    b.innerHTML='<span class="st-ico">▶️</span><span>'+st.name+'</span>';
+    b.onclick=function(){
+      if(current===i&&!audio.paused){audio.pause();b.classList.remove('playing');b.querySelector('.st-ico').textContent='▶️';return;}
+      current=i;audio.src=st.url;audio.play();
+      list.querySelectorAll('.station').forEach(function(x,j){x.classList.toggle('playing',j===i);x.querySelector('.st-ico').textContent=(j===i?'⏸️':'▶️');});
+    };
+    list.appendChild(b);
+  });
+  var panel=document.getElementById('radioPanel'),pill=document.getElementById('radioPill');
+  // draggable like clock
+  var sx,sy,ox,oy,moved=false;
+  try{var p=JSON.parse(localStorage.getItem('azkar_radio_pos')||'null');if(p){pill.style.left=p.x+'px';pill.style.top=p.y+'px';}}catch(e){}
+  pill.addEventListener('pointerdown',function(e){sx=e.clientX;sy=e.clientY;var r=pill.getBoundingClientRect();ox=r.left;oy=r.top;moved=false;pill.setPointerCapture(e.pointerId);});
+  pill.addEventListener('pointermove',function(e){if(sx===undefined)return;var dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>7)moved=true;if(moved){pill.style.left=Math.max(0,Math.min(innerWidth-40,ox+dx))+'px';pill.style.top=Math.max(0,Math.min(innerHeight-40,oy+dy))+'px';}});
+  pill.addEventListener('pointerup',function(){if(moved){var r=pill.getBoundingClientRect();localStorage.setItem('azkar_radio_pos',JSON.stringify({x:r.left,y:r.top}));}else panel.classList.toggle('open');sx=undefined;});
+})();
+</script>
 </body>
 </html>
