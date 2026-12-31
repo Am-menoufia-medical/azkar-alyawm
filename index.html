@@ -2131,6 +2131,7 @@ render();
       current=i;audio.src=st.url;audio.play();
       if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:st.name,artist:'أذكار اليوم',album:'إذاعات دينية'});navigator.mediaSession.setActionHandler('play',function(){audio.play();});navigator.mediaSession.setActionHandler('pause',function(){audio.pause();});}
       try{if(window.cordova&&cordova.plugins&&cordova.plugins.backgroundMode){cordova.plugins.backgroundMode.setDefaults({title:'أذكار اليوم',text:st.name});cordova.plugins.backgroundMode.enable();}}catch(e){}
+      try{var MC=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorMusicControls;if(MC){MC.create({track:st.name,artist:'أذكار اليوم',album:'إذاعات دينية',isPlaying:true,dismissable:false,hasPrev:false,hasNext:false,hasClose:true,playIcon:'media_play',pauseIcon:'media_pause',closeIcon:'media_close',notificationIcon:'notification'});MC.addListener('controlsNotification',function(info){if(info.message==='music-controls-pause')audio.pause();if(info.message==='music-controls-play')audio.play();if(info.message==='music-controls-destroy'){audio.pause();MC.destroy();}});}}catch(e){}
       list.querySelectorAll('.station').forEach(function(x,j){x.classList.toggle('playing',j===i);x.querySelector('.st-ico').textContent=(j===i?'⏸️':'▶️');});
     };
     list.appendChild(b);
