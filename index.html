@@ -2053,7 +2053,7 @@ render();
         sw.style.cssText='border:none;background:#b88a2d;color:#fff;border-radius:8px;padding:6px 8px;cursor:pointer;font-weight:800';
         sw.onclick=function(ev){ev.stopPropagation();swapPick=t;sw.textContent='👇';};
         wrap.appendChild(sw);items.appendChild(wrap);});
-      nav.querySelectorAll('.bnav-btn').forEach(function(b){b.style.minWidth='0';b.style.flex='1';});
+      nav.querySelectorAll('.bnav-btn').forEach(function(b){b.style.minWidth='0';b.style.flex='1';b.style.fontSize='10px';b.style.padding='4px 0';var ic=b.querySelector('.ico');if(ic)ic.style.fontSize='17px';});
       localStorage.setItem('azkar_nav_layout',JSON.stringify(layout));
     }
     nav.addEventListener('click',function(e){
@@ -2248,6 +2248,24 @@ render();
     });
     var b=e.target.closest&&e.target.closest('#moreItems .bnav-btn');
     if(b){var sh=document.getElementById('moreSheet');if(sh)sh.style.display='none';}
+  });
+})();
+</script>
+
+<script>
+(function(){
+  var rp=document.getElementById('radioPill');if(rp)rp.style.display='none';
+  var pill=document.getElementById('clockPill');
+  var nav=document.querySelector('.bnav-btn')&&document.querySelector('.bnav-btn').parentElement;
+  if(pill&&nav){
+    pill.innerHTML='<span style="font-size:17px;line-height:1">🕐</span><span style="font-size:10px">الساعة</span>';
+    pill.style.cssText='flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;background:none;border:none;box-shadow:none;color:inherit;cursor:pointer;padding:4px 0;font-family:inherit;position:static;width:auto;height:auto';
+    var more=nav.querySelector('[data-tab="__more"]');
+    nav.insertBefore(pill,more);
+  }
+  document.querySelectorAll('.bnav-btn').forEach(function(b){
+    b.style.minWidth='0';b.style.flex='1';b.style.fontSize='10px';b.style.padding='4px 0';
+    var ic=b.querySelector('.ico');if(ic)ic.style.fontSize='17px';
   });
 })();
 </script>
