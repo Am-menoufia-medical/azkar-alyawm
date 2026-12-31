@@ -2234,5 +2234,22 @@ render();
   },20000);
 })();
 </script>
+
+<script>
+(function(){
+  // polish: close panels/sheet on outside tap and after choosing an item
+  document.addEventListener('click',function(e){
+    ['clockPanel','radioPanel','moreSheet'].forEach(function(id){
+      var p=document.getElementById(id);if(!p)return;
+      var open=(id==='moreSheet')?p.style.display==='block':p.classList.contains('open');
+      if(open&&!p.contains(e.target)&&!e.target.closest('#clockPill,#radioPill,[data-tab="__more"],[data-tab="__radio"]')){
+        if(id==='moreSheet')p.style.display='none';else p.classList.remove('open');
+      }
+    });
+    var b=e.target.closest&&e.target.closest('#moreItems .bnav-btn');
+    if(b){var sh=document.getElementById('moreSheet');if(sh)sh.style.display='none';}
+  });
+})();
+</script>
 </body>
 </html>
