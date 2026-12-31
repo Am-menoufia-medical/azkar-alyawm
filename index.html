@@ -2022,32 +2022,49 @@ render();
   // --- phone back button returns to list ---
   history.pushState({azkar:1},'');
   addEventListener('popstate',function(){if(topBack&&topBack.style.display!=='none'){topBack.click();history.pushState({azkar:1},'');}});
-  // --- back button inside bottom nav, reorderable ---
+  // --- bottom nav: main bar + more sheet, swappable ---
   var nav=document.querySelector('.bnav-btn')&&document.querySelector('.bnav-btn').parentElement;
   if(nav){
     var bb=document.createElement('button');bb.className='bnav-btn';bb.dataset.tab='__back';bb.innerHTML='<span class="ico">↩️</span><span>عودة</span>';
     bb.onclick=function(){if(topBack&&topBack.style.display!=='none')topBack.click();else scrollTo({top:0,behavior:'smooth'});};
     nav.appendChild(bb);
-    // restore saved order
-    try{var ord=JSON.parse(localStorage.getItem('azkar_bnav_order')||'null');if(ord){ord.forEach(function(t){var b=nav.querySelector('[data-tab="'+t+'"]');if(b)nav.appendChild(b);});}}catch(e){}
-    // long-press drag to reorder
-    nav.querySelectorAll('.bnav-btn').forEach(function(btn){
-      var pressT=null,dragging=false;
-      btn.addEventListener('pointerdown',function(e){
-        pressT=setTimeout(function(){dragging=true;btn.classList.add('dragging');if(navigator.vibrate)navigator.vibrate(30);},450);
-      });
-      btn.addEventListener('pointermove',function(e){
-        if(!dragging)return;
-        var els=[].slice.call(nav.querySelectorAll('.bnav-btn'));
-        for(var i=0;i<els.length;i++){var r=els[i].getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&els[i]!==btn){
-          if(e.clientX<r.left+r.width/2)nav.insertBefore(btn,els[i]);else nav.insertBefore(btn,els[i].nextSibling);break;}}
-      });
-      function end(){clearTimeout(pressT);if(dragging){dragging=false;btn.classList.remove('dragging');
-        var ord=[].slice.call(nav.querySelectorAll('.bnav-btn')).map(function(b){return b.dataset.tab;});
-        localStorage.setItem('azkar_bnav_order',JSON.stringify(ord));}}
-      btn.addEventListener('pointerup',end);btn.addEventListener('pointercancel',end);
-      btn.addEventListener('click',function(e){if(btn.dataset.justDragged){e.stopImmediatePropagation();e.preventDefault();delete btn.dataset.justDragged;}},true);
-    });
+    var rb=document.createElement('button');rb.className='bnav-btn';rb.dataset.tab='__radio';rb.innerHTML='<span class="ico">📻</span><span>الراديو</span>';
+    rb.onclick=function(){var p=document.getElementById('radioPanel');if(p)p.classList.toggle('open');};
+    nav.appendChild(rb);
+    var more=document.createElement('button');more.className='bnav-btn';more.dataset.tab='__more';more.innerHTML='<span class="ico">☰</span><span>المزيد</span>';
+    nav.appendChild(more);
+    var sheet=document.createElement('div');sheet.id='moreSheet';
+    sheet.style.cssText='position:fixed;left:12px;right:12px;bottom:84px;z-index:63;background:var(--surface,#fff);border:1px solid var(--border,#e3dcd0);border-radius:18px;box-shadow:0 12px 34px rgba(0,0,0,.25);padding:10px;display:none';
+    sheet.innerHTML='<div style="font-weight:800;color:#0f5c4d;margin:2px 6px 8px">المزيد <span style="font-weight:400;font-size:12px;color:var(--text-muted,#5a6661)">— دوس ⇄ وبعدين دوس على زرار تحت عشان تبدل بينهم</span></div><div id="moreItems" style="display:flex;flex-wrap:wrap;gap:6px"></div>';
+    document.body.appendChild(sheet);
+    var items=sheet.querySelector('#moreItems');
+    more.onclick=function(){sheet.style.display=(sheet.style.display==='none'?'block':'none');};
+    var layout=null;try{layout=JSON.parse(localStorage.getItem('azkar_nav_layout')||'null');}catch(e){}
+    if(!layout)layout={main:['daily','tasbeeh','favs','__back'],sheet:['situations','occasions','hizbs','__radio']};
+    var swapPick=null;
+    function btnOf(t){return document.querySelector('.bnav-btn[data-tab="'+t+'"]');}
+    function renderLayout(){
+      layout.main.forEach(function(t){var b=btnOf(t);if(b)nav.insertBefore(b,more);});
+      items.innerHTML='';
+      layout.sheet.forEach(function(t){var b=btnOf(t);if(!b)return;
+        var wrap=document.createElement('span');wrap.style.cssText='display:flex;align-items:center;gap:2px;background:var(--surface-soft,#efeae0);border-radius:12px;padding:2px';
+        b.style.minWidth='62px';wrap.appendChild(b);
+        var sw=document.createElement('button');sw.textContent='⇄';sw.title='بدّل مع زرار تحت';
+        sw.style.cssText='border:none;background:#b88a2d;color:#fff;border-radius:8px;padding:6px 8px;cursor:pointer;font-weight:800';
+        sw.onclick=function(ev){ev.stopPropagation();swapPick=t;sw.textContent='👇';};
+        wrap.appendChild(sw);items.appendChild(wrap);});
+      nav.querySelectorAll('.bnav-btn').forEach(function(b){b.style.minWidth='0';b.style.flex='1';});
+      localStorage.setItem('azkar_nav_layout',JSON.stringify(layout));
+    }
+    nav.addEventListener('click',function(e){
+      var b=e.target.closest('.bnav-btn');if(!b||!swapPick)return;
+      var t=b.dataset.tab;if(t==='__more')return;
+      e.stopPropagation();e.preventDefault();
+      var mi=layout.main.indexOf(t),si=layout.sheet.indexOf(swapPick);
+      if(mi>-1&&si>-1){layout.main[mi]=swapPick;layout.sheet[si]=t;}
+      swapPick=null;renderLayout();
+    },true);
+    renderLayout();
   }
   // --- clock icon + panel ---
   var panel=document.getElementById('clockPanel'),now=document.getElementById('clockNow');
