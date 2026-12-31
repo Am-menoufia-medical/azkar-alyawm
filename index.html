@@ -2097,7 +2097,8 @@ render();
 <script>
 (function(){
   var stations=[
-    {name:'إذاعة القرآن الكريم من القاهرة',url:'https://stream.radiojar.com/8s5u5tpdtwzuv'},
+    {name:'إذاعة القرآن الكريم من القاهرة (مصر)',url:'https://stream.radiojar.com/8s5u5tpdtwzuv'},
+    {name:'إذاعة الشارقة للقرآن الكريم',url:'https://l3.itworkscdn.net/smcquranlive/quranradiolive/icecast.audio'},
     {name:'محمد صديق المنشاوي',url:'https://qurango.net/radio/mohammed_siddiq_alminshawi'},
     {name:'عبد الباسط عبد الصمد',url:'https://qurango.net/radio/abdulbasit_abdulsamad'},
     {name:'محمود خليل الحصري',url:'https://qurango.net/radio/mahmoud_khalil_alhussary'},
@@ -2109,8 +2110,10 @@ render();
     var b=document.createElement('button');b.className='station';
     b.innerHTML='<span class="st-ico">▶️</span><span>'+st.name+'</span>';
     b.onclick=function(){
-      if(current===i&&!audio.paused){audio.pause();b.classList.remove('playing');b.querySelector('.st-ico').textContent='▶️';return;}
+      if(current===i&&!audio.paused){audio.pause();try{if(window.cordova&&cordova.plugins&&cordova.plugins.backgroundMode)cordova.plugins.backgroundMode.disable();}catch(e){}b.classList.remove('playing');b.querySelector('.st-ico').textContent='▶️';return;}
       current=i;audio.src=st.url;audio.play();
+      if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:st.name,artist:'أذكار اليوم',album:'إذاعات دينية'});navigator.mediaSession.setActionHandler('play',function(){audio.play();});navigator.mediaSession.setActionHandler('pause',function(){audio.pause();});}
+      try{if(window.cordova&&cordova.plugins&&cordova.plugins.backgroundMode){cordova.plugins.backgroundMode.setDefaults({title:'أذكار اليوم',text:st.name});cordova.plugins.backgroundMode.enable();}}catch(e){}
       list.querySelectorAll('.station').forEach(function(x,j){x.classList.toggle('playing',j===i);x.querySelector('.st-ico').textContent=(j===i?'⏸️':'▶️');});
     };
     list.appendChild(b);
